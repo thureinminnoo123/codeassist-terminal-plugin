@@ -48,7 +48,7 @@ implementation = ["kotlin-stdlib", "com.termux.termux-app:terminal-view:0.118.0"
 compileOnly = ["androidx.compose.runtime:runtime:1.11.2", "androidx.compose.foundation:foundation:1.11.2", "androidx.compose.ui:ui:1.11.2", "androidx.compose.material3:material3:1.4.0", "androidx.compose.ui:ui-tooling-preview:1.11.2", "io.github.tyron12233:plugin-api:3.4.0", "io.github.tyron12233:platform-core:3.4.0", "io.github.tyron12233:plugin-ui-api:3.4.0"]
 
 [android]
-namespace = "com.terminal.plugin"
+namespace = "com.thurein.cat"
 compileSdk = 36
 minSdk = 26
 targetSdk = 36

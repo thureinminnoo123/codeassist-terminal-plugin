@@ -142,9 +142,9 @@ build your own copy, select your own signing config in CodeAssist or remove the 
 
 - The plugin SPI and Compose are `compileOnly`; they come from the IDE at load time.
 - Do not minify. The IDE loads the entry point by the name in the plugin manifest.
-- The entry point is declared in `plugin/src/main/res/raw/codeassist_plugin.toml` (`id = com.terminal.plugin`).
+- The entry point is declared in `plugin/src/main/res/raw/codeassist_plugin.toml` (`id = com.thurein.cat`).
 
-| Path under `plugin/src/main/kotlin/com/terminal/plugin` | Role |
+| Path under `plugin/src/main/kotlin/com/thurein/cat` | Role |
 | --- | --- |
 | `CATUiPlugin.kt` | Plugin entry point |
 | `TerminalController.kt`, `TerminalTabs.kt` | State and tabs |
