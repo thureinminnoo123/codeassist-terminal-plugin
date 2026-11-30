@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "CAT",
+      "name": "CAT",
+      "root": "",
+      "buildSystem": "native",
+      "settings": {},
+      "modules": [
+        {
+          "id": "plugin",
+          "name": "plugin",
+          "dir": "plugin"
+        }
+      ],
+      "libraries": []
+    }
+  ]
+}

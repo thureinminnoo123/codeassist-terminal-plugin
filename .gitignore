@@ -1,0 +1,17 @@
+build/
+.platform/*
+!.platform/workspace.json
+!.platform/repositories.txt
+.gradle/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+.DS_Store
+*.zip
+*.pem
+*.asc
+*.gpg
+AGENT_NOTES.md
+test.txt

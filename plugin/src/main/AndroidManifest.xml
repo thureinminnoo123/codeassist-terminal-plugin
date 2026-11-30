@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The compileOnly AndroidX libraries add the entries marked "remove" below, but their classes are
+         not packaged (the IDE provides them to the plugin). The app's own process would crash on them. -->
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        tools:remove="android:appComponentFactory">
+
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            tools:node="remove" />
+
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:node="remove" />
+
+        <!-- How CodeAssist finds this app at all: it queries the package manager for this action,
+             then reads the manifest out of the resource the meta-data points at. -->
+        <activity
+            android:name=".PluginInfoActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+
+            <intent-filter>
+                <action android:name="dev.ide.codeassist.action.PLUGIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <meta-data
+                android:name="dev.ide.codeassist.plugin.manifest"
+                android:resource="@raw/codeassist_plugin" />
+        </activity>
+    </application>
+
+</manifest>
