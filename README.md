@@ -1,7 +1,51 @@
+<div align="center">
+
 # CAT — CodeAssist Terminal
+
+[![Download the APK](https://img.shields.io/badge/%E2%AC%87%20Download%20the%20APK-Releases-2ea44f?style=for-the-badge&labelColor=555555)](https://github.com/thureinminnoo123/codeassist-terminal-plugin/releases)
+
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0277bd)](LICENSE)
+![Platform: Android](https://img.shields.io/badge/platform-Android-3ddc84?logo=android&logoColor=white)
+![CodeAssist plugin API 4](https://img.shields.io/badge/CodeAssist-plugin%20API%204-d9534f)
+[![Release](https://img.shields.io/github/v/release/thureinminnoo123/codeassist-terminal-plugin?include_prereleases&color=e07b39)](https://github.com/thureinminnoo123/codeassist-terminal-plugin/releases)
+[![GitHub stars](https://img.shields.io/github/stars/thureinminnoo123/codeassist-terminal-plugin?style=social)](https://github.com/thureinminnoo123/codeassist-terminal-plugin/stargazers)
+
+</div>
 
 A terminal for [CodeAssist](https://github.com/tyron12233/CodeAssist)'s bottom panel, packaged as a plugin app.
 Build, run and script on the phone without leaving the IDE.
+
+## Why this plugin
+
+### မြန်မာ
+
+CodeAssist ဟာ သူကိုယ်တိုင် Powerful ဖြစ်ပြီးသား IDE တစ်ခုဖြစ်တဲ့အတွက်ကြောင့် Terminal ကို မဖြစ်မနေ သုံးဖို့
+မလိုပါဘူး။ ဒီ project ရဲ့ ရည်ရွယ်ချက်က command line နဲ့ အသုံးပြုရတာ အသားကျနေသူတွေအတွက်နဲ့ တချို့အရာတွေမှာ
+CodeAssist ပြင်ပက အခြား Terminal တွေကို တွဲသုံးရတဲ့ အခြေအနေတွေကို ကျော်လွှားဖို့ Built-in Terminal plugin
+တစ်ခု ဖန်တီးပေးတာ ဖြစ်ပါတယ်။
+
+ဒါ့အပြင် အောက်ပါ အခြေအနေတွေအတွက်လည်း ရည်ရွယ်ပါတယ်။
+
+- CodeAssist ရဲ့ Native builder နဲ့ build ပြီးတဲ့ app ကို ADB ကနေ (developer တွေ သုံးတဲ့ install လမ်းကြောင်းနဲ့)
+  auto install လုပ်ချင်တဲ့အခါ။
+- App ဖွင့်ဖွင့်ချင်း error ဖြစ်ပြီး လုံးဝ မပွင့်ဘဲ crash တဲ့အခါ CodeAssist ရဲ့ Native Logcat မှာ
+  `No app running.` ပဲ ပြနေပြီး crash ရတဲ့ အကြောင်းရင်း မပေါ်ခဲ့ရင် Android runtime log ကို ကြည့်နိုင်ဖို့။
+
+> CAT က Play Protect ကို မပိတ်ပါဘူး။ ADB နဲ့ install လုပ်တဲ့အခါ scan လုပ်/မလုပ်က ဖုန်းနဲ့ Android setting
+> ပေါ် မူတည်ပါတယ်။
+
+### English
+
+CodeAssist is already a capable IDE, so a terminal is not required to use it. This plugin is for people who are
+used to working on the command line, and for the cases where you would otherwise switch to a separate terminal app
+next to CodeAssist. It is also meant to help when you want to:
+
+- install an app built by CodeAssist's native builder over ADB (the developer install path), and
+- read the Android runtime log when an app crashes on launch and CodeAssist's Logcat only shows `No app running.`,
+  without the reason for the crash.
+
+> CAT does not turn Play Protect off. Whether an ADB install is scanned depends on the phone and its Android
+> settings.
 
 ## Features
 
@@ -34,7 +78,7 @@ Tested so far on one phone (Samsung, Android 13, arm64). Reports from other devi
 
 ## Install
 
-1. Install the CAT APK.
+1. Download the CAT APK from [Releases](https://github.com/thureinminnoo123/codeassist-terminal-plugin/releases) and install it.
 2. Restart CodeAssist.
 3. Check that **CAT** is enabled in **Settings > Plugins > Installed**. If the tab is missing, that row says why.
 4. Open a project, open the bottom panel and choose **Terminal**.
@@ -92,6 +136,9 @@ When you finish, tap the red ADB button and turn Wireless debugging off.
 
 Open this folder in CodeAssist and run **Install plugin Debug · plugin**, then restart CodeAssist. The
 `terminal-view` dependency comes from the JitPack repository (`https://jitpack.io`).
+
+`plugin/module.toml` names a signing config, `cat-release`, whose keystore is not part of this repository. To
+build your own copy, select your own signing config in CodeAssist or remove the `signingConfig` entries.
 
 - The plugin SPI and Compose are `compileOnly`; they come from the IDE at load time.
 - Do not minify. The IDE loads the entry point by the name in the plugin manifest.
