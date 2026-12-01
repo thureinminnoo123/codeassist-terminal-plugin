@@ -1,8 +1,9 @@
 package com.thurein.cat.app
 
+import com.thurein.cat.R
+
 /** The words and links on the app's own screen. Nothing here is used inside CodeAssist. */
 internal object AppContent {
-    // Change these two if the repository or the copyright holder is named differently.
     const val SOURCE_URL = "https://github.com/thureinminnoo123/codeassist-terminal-plugin"
     const val COPYRIGHT = "Copyright 2026 Thurein Minn Oo"
 
@@ -10,8 +11,7 @@ internal object AppContent {
 
     class Link(val title: String, val url: String)
 
-    /** [image] is a drawable name; the guide shows a placeholder until a file with that name is added. */
-    class Step(val title: String, val text: String, val image: String)
+    class Step(val title: String, val text: String, val image: Int)
 
     val startSteps = listOf(
         "Restart CodeAssist after installing or updating this app.",
@@ -29,36 +29,36 @@ internal object AppContent {
             "Turn on Developer options",
             "Settings > About phone > Software information, then tap Build number 7 times. " +
                 "Skip this if Developer options is already on.",
-            "adb_step_1",
+            R.drawable.adb_step_1,
         ),
         Step(
             "Turn on Wireless debugging",
             "Settings > Developer options > Wireless debugging. Switch it on and allow your Wi-Fi network.",
-            "adb_step_2",
+            R.drawable.adb_step_2,
         ),
         Step(
             "Tap ADB in CAT Terminal",
             "In CodeAssist open the Terminal panel and tap the green ADB button. The first time, CAT starts " +
                 "pairing and opens Developer options. If it asks for notification permission, allow it and " +
                 "tap ADB again.",
-            "adb_step_3",
+            R.drawable.adb_step_3,
         ),
         Step(
             "Open the pairing code box",
             "In Wireless debugging, tap \"Pair device with pairing code\". Keep the box open.",
-            "adb_step_4",
+            R.drawable.adb_step_4,
         ),
         Step(
             "Type the code in the notification",
             "Pull down the notifications, tap \"Enter code\" on the CAT notification and send the 6 digits. " +
                 "CAT then connects by itself.",
-            "adb_step_5",
+            R.drawable.adb_step_5,
         ),
         Step(
             "Install and run",
             "Back in CodeAssist the ADB button is red when connected. Build your app, then tap the APK button " +
                 "to install it, run it and follow its log.",
-            "adb_step_6",
+            R.drawable.adb_step_6,
         ),
     )
 

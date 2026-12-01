@@ -102,7 +102,7 @@ class PluginInfoActivity : Activity() {
             card().apply {
                 addView(heading("${i + 1}. ${step.title}"))
                 addView(body(step.text))
-                addView(picture(step.image))
+                addView(picture(step.image, step.title))
             }
         }
         card().addView(body(AppContent.ADB_AFTER))
@@ -152,51 +152,30 @@ class PluginInfoActivity : Activity() {
         )
     }
 
-    /** The screenshot named [name] in res/drawable-nodpi, or a box that says which file is missing. */
-    private fun picture(name: String): View {
-        val id = drawableId(name)
-        val params = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) }
-        if (id == 0) {
-            return centered("Picture: $name", 13f, MUTED, bold = false).apply {
-                minHeight = dp(120)
-                gravity = Gravity.CENTER
-                background = rounded(PAGE).apply { setStroke(dp(1), MUTED, dp(6).toFloat(), dp(4).toFloat()) }
-                layoutParams = params
-            }
-        }
-        return ImageView(this).apply {
-            setImageResource(id)
-            adjustViewBounds = true
-            contentDescription = name
-            layoutParams = params
-        }
+    private fun picture(image: Int, description: String) = ImageView(this).apply {
+        setImageResource(image)
+        adjustViewBounds = true
+        contentDescription = description
+        layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) }
     }
 
-    /** A title with the GitHub logo (res/drawable-nodpi/github_logo) under it; the whole row opens the link. */
+    /** A title with the GitHub logo under it; the whole row opens the link. */
     private fun link(link: AppContent.Link): View = column().apply {
         setPadding(0, dp(10), 0, dp(10))
         isClickable = true
         isFocusable = true
         setOnClickListener { open(link.url) }
         addView(body(link.title))
-        val logo = drawableId("github_logo")
-        if (logo == 0) {
-            addView(text("GitHub ↗", 20f, TEXT).apply { typeface = Typeface.DEFAULT_BOLD })
-        } else {
-            addView(
-                ImageView(context).apply {
-                    setImageResource(logo)
-                    adjustViewBounds = true
-                    scaleType = ImageView.ScaleType.FIT_START
-                    contentDescription = "Open on GitHub"
-                },
-                LinearLayout.LayoutParams(WRAP_CONTENT, dp(30)),
-            )
-        }
+        addView(
+            ImageView(context).apply {
+                setImageResource(R.drawable.github_logo)
+                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_START
+                contentDescription = "Open on GitHub"
+            },
+            LinearLayout.LayoutParams(WRAP_CONTENT, dp(30)),
+        )
     }
-
-    // Looked up by name so that pictures can be added later without changing the code.
-    private fun drawableId(name: String): Int = resources.getIdentifier(name, "drawable", packageName)
 
     private fun open(url: String) {
         try {

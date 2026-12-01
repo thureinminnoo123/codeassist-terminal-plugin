@@ -130,7 +130,7 @@ internal fun FullTerminalPanel(
                     )
                     Chip("Select", colors, tint = colors.accent) { select() }
                     Chip("Paste", colors, tint = colors.accent) { paste() }
-                    FullMenu(controller, terminal, colors)
+                    FullMenu(controller, colors)
                 }
             }
             val tabs = controller.tabs
@@ -191,7 +191,7 @@ internal fun FullTerminalPanel(
             ) {
                 fun key(code: Int) = sendKey(terminal, modifiers, code, 0)
                 Chip("⌨", colors, tint = colors.accent) { showKeyboard() }
-                if (!showHeader) FullMenu(controller, terminal, colors)
+                if (!showHeader) FullMenu(controller, colors)
                 Chip("Esc", colors) { key(AndroidKeyEvent.KEYCODE_ESCAPE) }
                 Chip("Tab", colors) { key(AndroidKeyEvent.KEYCODE_TAB) }
                 Chip("Ctrl", colors, tint = if (modifiers.ctrl) colors.warning else colors.accent) {
@@ -378,7 +378,7 @@ private fun hardwareKey(event: KeyEvent, terminal: PtyTerminal, modifiers: Modif
 }
 
 @Composable
-private fun FullMenu(controller: TerminalController, terminal: PtyTerminal, colors: TerminalColors) {
+private fun FullMenu(controller: TerminalController, colors: TerminalColors) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconAction(TerminalIcons.more, "More terminal actions", colors.muted) { open = true }
