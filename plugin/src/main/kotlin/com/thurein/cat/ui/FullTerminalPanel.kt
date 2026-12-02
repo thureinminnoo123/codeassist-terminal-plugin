@@ -4,6 +4,12 @@ import android.graphics.Typeface
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -101,6 +107,35 @@ internal fun FullTerminalPanel(
     fun select() {
         selectable = terminal.text().trimEnd().split('\n').takeLast(600).joinToString("\n")
     }
+    // Null while the search bar is closed.
+    var query by remember(terminal) { mutableStateOf<String?>(null) }
+    // The current result counted back from the newest, so that new output doesn't move it.
+    var back by remember(terminal) { mutableStateOf(0) }
+    val searched = query
+    val matches = if (searched == null) {
+        emptyList()
+    } else {
+        val frame = terminal.frame
+        remember(terminal, searched, frame) { terminal.find(searched) }
+    }
+    val current = matches.getOrNull(matches.size - 1 - back.coerceIn(0, maxOf(matches.size - 1, 0)))
+    fun show(results: List<PtyTerminal.Match>, wanted: Int) {
+        if (results.isEmpty()) {
+            back = 0
+            return
+        }
+        back = (wanted + results.size) % results.size
+        terminal.reveal(results[results.size - 1 - back].parts.first().line)
+    }
+    fun openSearch() {
+        selectable = null
+        back = 0
+        query = ""
+    }
+    fun closeSearch() {
+        query = null
+        terminal.scrollToEnd()
+    }
     DisposableEffect(terminal, clipboard) {
         terminal.onCopy = { clipboard.setText(AnnotatedString(it)) }
         terminal.onPasteRequest = ::paste
@@ -128,10 +163,26 @@ internal fun FullTerminalPanel(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(start = 6.dp),
                     )
+                    Chip("Find", colors, tint = colors.accent) { if (query == null) openSearch() else closeSearch() }
                     Chip("Select", colors, tint = colors.accent) { select() }
                     Chip("Paste", colors, tint = colors.accent) { paste() }
-                    FullMenu(controller, colors)
+                    FullMenu(controller, colors, ::openSearch)
                 }
+            }
+            if (searched != null) {
+                FindBar(
+                    searched,
+                    position = if (matches.isEmpty()) 0 else matches.size - back.coerceIn(0, matches.size - 1),
+                    total = matches.size,
+                    colors = colors,
+                    onChange = {
+                        query = it
+                        show(terminal.find(it), 0)
+                    },
+                    onOlder = { show(matches, back + 1) },
+                    onNewer = { show(matches, back - 1) },
+                    onClose = ::closeSearch,
+                )
             }
             val tabs = controller.tabs
             if (tabs != null && tabs.all.size > 1 && showTabs) TabStrip(tabs, colors)
@@ -181,6 +232,8 @@ internal fun FullTerminalPanel(
                         }
                     },
                     onLongPress = ::select,
+                    matches = matches,
+                    current = current,
                 )
             }
             KeyboardCatcher(terminal, modifiers, focus)
@@ -191,7 +244,7 @@ internal fun FullTerminalPanel(
             ) {
                 fun key(code: Int) = sendKey(terminal, modifiers, code, 0)
                 Chip("⌨", colors, tint = colors.accent) { showKeyboard() }
-                if (!showHeader) FullMenu(controller, colors)
+                if (!showHeader) FullMenu(controller, colors, ::openSearch)
                 Chip("Esc", colors) { key(AndroidKeyEvent.KEYCODE_ESCAPE) }
                 Chip("Tab", colors) { key(AndroidKeyEvent.KEYCODE_TAB) }
                 Chip("Ctrl", colors, tint = if (modifiers.ctrl) colors.warning else colors.accent) {
@@ -223,6 +276,8 @@ private fun Screen(
     modifier: Modifier,
     onTap: (column: Int, row: Int) -> Unit,
     onLongPress: () -> Unit,
+    matches: List<PtyTerminal.Match>,
+    current: PtyTerminal.Match?,
 ) {
     // The gesture detector below outlives recompositions, so it reaches the newest callbacks through these.
     val tapped by rememberUpdatedState(onTap)
@@ -242,6 +297,28 @@ private fun Screen(
         modifier
             .background(Color.Black)
             .onSizeChanged { size = it }
+            // Two fingers change the text size. Keyed without the renderer, which each new size replaces.
+            .pointerInput(controller) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var zoom = 1f
+                    var pinched = false
+                    do {
+                        // Seen before taps and scrolling, which must not react to a pinch.
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.changes.count { it.pressed } >= 2) {
+                            pinched = true
+                            zoom *= event.calculateZoom()
+                            if (zoom > ZOOM_STEP || zoom < 1f / ZOOM_STEP) {
+                                val step = if (zoom > 1f) 1f else -1f
+                                controller.fontSize = (controller.fontSize + step).coerceIn(7f, 20f)
+                                zoom = 1f
+                            }
+                        }
+                        if (pinched) event.changes.forEach { it.consume() }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
             .pointerInput(terminal, renderer) {
                 detectTapGestures(
                     onTap = {
@@ -268,6 +345,19 @@ private fun Screen(
             terminal.frame // read here, so that new output draws again
             val emulator = terminal.emulator ?: return@Canvas
             drawIntoCanvas { renderer.render(emulator, it.nativeCanvas, terminal.topRow, -1, -1, -1, -1) }
+            matches.forEach { match ->
+                val tint = FIND_COLOR.copy(alpha = if (match === current) 0.55f else 0.25f)
+                match.parts.forEach { part ->
+                    val row = part.line - terminal.topRow
+                    if (row >= 0 && row < emulator.mRows) {
+                        drawRect(
+                            tint,
+                            Offset(part.from * renderer.fontWidth, (row + 0.2f) * renderer.fontLineSpacing),
+                            Size((part.to - part.from) * renderer.fontWidth, renderer.fontLineSpacing.toFloat()),
+                        )
+                    }
+                }
+            }
             // Marks what can be tapped: a tint over each file link, and a line under it.
             val line = 1.5.dp.toPx()
             terminal.linkSpans().forEach { span ->
@@ -283,6 +373,47 @@ private fun Screen(
                 drawRect(LINK_COLOR, Offset(left, baseline + line), Size(width, line))
             }
         }
+    }
+}
+
+/** The search field over the full terminal, with the position among the results. */
+@Composable
+private fun FindBar(
+    query: String,
+    position: Int,
+    total: Int,
+    colors: TerminalColors,
+    onChange: (String) -> Unit,
+    onOlder: () -> Unit,
+    onNewer: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Row(
+        Modifier.fillMaxWidth().height(34.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f).padding(start = 6.dp)) {
+            if (query.length == 0) Text("Find in output", color = colors.muted, fontSize = 13.sp)
+            BasicTextField(
+                value = query,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = TextStyle(color = colors.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                cursorBrush = SolidColor(colors.accent),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                ),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        }
+        Text("$position/$total", color = colors.muted, fontSize = 11.sp)
+        IconKey(TerminalIcons.up, "Older result", colors) { onOlder() }
+        IconKey(TerminalIcons.down, "Newer result", colors) { onNewer() }
+        Chip("✕", colors) { onClose() }
     }
 }
 
@@ -324,6 +455,10 @@ private fun KeyboardCatcher(terminal: PtyTerminal, modifiers: Modifiers, focus: 
 }
 
 private val LINK_COLOR = Color(0xFF58A6FF)
+private val FIND_COLOR = Color(0xFFE3B341)
+
+/** How far fingers must spread or close for one step of text size. */
+private const val ZOOM_STEP = 1.12f
 
 private const val FILLER = "                "
 
@@ -378,7 +513,7 @@ private fun hardwareKey(event: KeyEvent, terminal: PtyTerminal, modifiers: Modif
 }
 
 @Composable
-private fun FullMenu(controller: TerminalController, colors: TerminalColors) {
+private fun FullMenu(controller: TerminalController, colors: TerminalColors, onFind: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconAction(TerminalIcons.more, "More terminal actions", colors.muted) { open = true }
@@ -402,6 +537,7 @@ private fun FullMenu(controller: TerminalController, colors: TerminalColors) {
                 }
                 if (tabs.all.size > 1) item("Close this tab (ends its programs)") { tabs.close(controller) }
             }
+            item("Find") { onFind() }
             item("Larger text", controller.fontSize < 20f, keepOpen = true) { controller.fontSize += 1f }
             item("Smaller text", controller.fontSize > 7f, keepOpen = true) { controller.fontSize -= 1f }
             item("Restart") { controller.restartFullTerminal() }

@@ -51,8 +51,8 @@ next to CodeAssist. It is also meant to help when you want to:
 
 **Terminal**
 - Line terminal with up to 6 tabs, history, Tab completion, a mobile key row and a stop button.
-- Full (PTY) terminal tab for `nano`, `vim`, `htop` and other full-screen programs.
-- Search (line terminal), select and copy, paste, hidden input for passwords.
+- Full (PTY) terminal tab for `nano`, `vim`, `htop` and other full-screen programs, with find and pinch zoom.
+- Search, select and copy, paste, hidden input for passwords.
 - Tap `File.kt:42` in the output to open that line in the editor (files in the open project).
 - `$PROJECT` holds the open project's path.
 
@@ -127,7 +127,8 @@ When you finish, tap the red ADB button and turn Wireless debugging off.
 
 ## Known limits
 
-- Search is not available in the full terminal tab yet.
+- The full terminal shows Chinese, Japanese and Korean text, but not right-to-left or joined scripts such as
+  Arabic and Burmese correctly. The line terminal may do better.
 - History and scrollback last until CodeAssist is closed.
 - Android may stop background processes, so don't rely on a long-running server while CodeAssist is in the
   background.

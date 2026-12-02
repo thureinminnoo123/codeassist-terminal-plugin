@@ -297,6 +297,57 @@ class PtyTerminal {
     fun linkAt(column: Int, row: Int): FileLink? =
         linkSpans().firstOrNull { it.row == row && column >= it.from && column < it.to }?.link
 
+    /** Cells of one buffer line, negative lines being scrollback: columns [from] until [to]. */
+    class Cells(val line: Int, val from: Int, val to: Int)
+
+    /** One search result; it has more than one part when it wraps. */
+    class Match(val parts: List<Cells>)
+
+    /** Every place [query] appears in the scrollback and screen, oldest first, ignoring case. */
+    fun find(query: String): List<Match> {
+        val screen = emulator ?: return emptyList()
+        if (query.length == 0) return emptyList()
+        val lines = screen.screen
+        val newest = rows - 1
+        val found = ArrayList<Match>()
+        var start = -lines.activeTranscriptRows
+        while (start <= newest) {
+            var end = start
+            while (end < newest && end - start < SEARCH_WRAP && lines.getLineWrap(end)) end++
+            val text = StringBuilder()
+            val begins = IntArray(end - start + 1)
+            for (line in start..end) {
+                begins[line - start] = text.length
+                text.append(lines.getSelectedText(0, line, columns, line))
+            }
+            var at = text.indexOf(query, 0, ignoreCase = true)
+            while (at >= 0) {
+                val stop = at + query.length
+                val parts = ArrayList<Cells>()
+                for (line in start..end) {
+                    val begin = begins[line - start]
+                    val next = if (line < end) begins[line - start + 1] else text.length
+                    val first = maxOf(at, begin)
+                    val last = minOf(stop, next)
+                    if (first >= last) continue
+                    val from = cellsIn(text, begin, first)
+                    parts.add(Cells(line, from, from + cellsIn(text, first, last)))
+                }
+                found.add(Match(parts))
+                at = text.indexOf(query, stop, ignoreCase = true)
+            }
+            start = end + 1
+        }
+        return found
+    }
+
+    /** Scrolls so that buffer line [line] is near the middle of the screen. */
+    fun reveal(line: Int) {
+        val screen = emulator ?: return
+        topRow = (line - rows / 2).coerceIn(-screen.screen.activeTranscriptRows, 0)
+        redraw()
+    }
+
     /** The scrollback and screen as plain text. */
     fun text(): String = emulator?.screen?.transcriptText.orEmpty()
 
@@ -363,6 +414,7 @@ class PtyTerminal {
 
     companion object {
         private const val WRAP_REACH = 4
+        private const val SEARCH_WRAP = 40
         private const val SCROLLBACK_ROWS = 2_000
         private const val MAX_FRAME = 32_000
 
